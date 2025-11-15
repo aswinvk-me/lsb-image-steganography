@@ -1,15 +1,19 @@
+#include <stdio.h>
+#include "decode.h"
+#include "types.h"
+#include "common.h"
 Status read_and_validate_decode_args(char*argv[], DecodeInfo *decInfo)
 {
-		if(argv[2] is .bmp )
+		if(strcmp(argv[2], ".bmp") == 0)
 		{
 			store argv in charptr for filename
 		}
 		else
 		{
-		print error
-		return
+			print error
+			return e_failure;
 		}
-		if(argv[3] is passed)
+		if(argv[3] is passsed)
 		{
 			store  in charptr for filename
 		}

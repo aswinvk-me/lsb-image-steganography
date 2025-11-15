@@ -102,6 +102,7 @@ Status read_and_validate_encode_args(int argc, char *argv[], EncodeInfo *encInfo
         {
             encInfo->secret_fname = malloc(sizeof(argv[3]));
             strcpy(encInfo->secret_fname, argv[3]);
+            strcpy(encInfo -> extn_secret_file, ".txt");
         }
     }
     else
@@ -160,26 +161,73 @@ Status do_encoding(EncodeInfo *encInfo)
             {
                 if(encode_magic_string(MAGIC_STRING, encInfo) == e_success)
                 {
-                    if(encode_secret_file_extn_size() == e_success)
+                    if(encode_secret_file_extn_size(sizeof(encInfo->extn_secret_file), encInfo) == e_success)
                     {
-
+                        if(encode_secret_file_extn(encInfo->extn_secret_file, encInfo) == e_success)
+                        {
+                            if(encode_secret_file_size(encInfo->size_secret_file, encInfo) == e_success)
+                            {
+                                if(encode_secret_file_data(encInfo) == e_success)
+                                {
+                                    if(copy_remaining_img_data(encInfo -> fptr_src_image, encInfo -> fptr_stego_image) == e_success)
+                                    {
+                                        return e_success;
+                                    }
+                                    else
+                                    {
+                                        return e_failure;
+                                    }
+                                    return e_success;
+                                }
+                                else
+                                {
+                                    return e_failure;
+                                }
+                                return e_success;
+                            }
+                            else
+                            {
+                                return e_failure;
+                            }
+                            return e_success;
+                        }
+                        else
+                        {
+                            return e_failure;
+                        }
+                        return e_success;
                     }
+                    else
+                    {
+                        return e_failure;
+                    }
+                    return e_success;
                 }
+                else
+                {
+                    return e_failure;
+                }
+                return e_success;
             }
+            else
+            {
+                return e_failure;
+            }
+            return e_success;
         }
+        else
+        {
+            return e_failure;
+        }
+        return e_success;
     }
-    ;
-    ;
+    else
+    {
+        return e_failure;
+    }
 
 }
-Status copy_remaining_img_data(FILE *fptr_src, FILE *fptr_dest)
-{
-    char buffer;
-    while(fread(buffer, 1, 1, fptr_src))
-    {
-        fwrite(buffer, 1, 1, fptr_dest);
-    }
-}
+
 Status copy_bmp_header(FILE *fptr_src_image, FILE *fptr_dest_image)
 {
     char arr[54];
@@ -188,13 +236,16 @@ Status copy_bmp_header(FILE *fptr_src_image, FILE *fptr_dest_image)
 }
 Status check_capacity(EncodeInfo *encInfo)
 {
-    fseek(encInfo->fptr_src_image, 0, SEEK_END);
-    encInfo -> image_capacity = (ftell(encInfo -> fptr_src_image) - 54);
-
-    fseek(encInfo -> fptr_secret, 0, SEEK_END);
-    encInfo -> size_secret_file = ftell(encInfo -> fptr_secret);
-
-    if(encInfo -> size_secret_file * 8 <= encInfo -> image_capacity)
+    int encoding_things;
+    if(encInfo -> image_capacity = get_image_size_for_bmp(encInfo -> fptr_src_image) == e_success)
+    {
+        encInfo -> secret_extn_size = strlen(encInfo -> extn_secret_file);
+        if(encInfo -> size_secret_file = get_file_size(encInfo -> secret_fname) == e_success)
+        {
+            encoding_things = (sizeof(MAGIC_STRING) + sizeof(int) + encInfo -> secret_extn_size + sizeof(int) + encInfo -> size_secret_file)* 8;
+        }
+    }
+    if(encoding_things <= encInfo -> image_capacity)
     {
         return e_success;
     }
@@ -217,6 +268,64 @@ Status encode_magic_string(const char *magic_string, EncodeInfo *encInfo)
         return e_failure;
     }
 }
+
+
+
+uint get_file_size(FILE *fptr)
+{
+    fseek(fptr, 0, SEEK_END);
+    return ftell(fptr);
+}
+
+Status encode_secret_file_extn_size(int size, EncodeInfo *encInfo)
+{
+    char image_buffer[32];
+    fread(image_buffer, 32, 1, encInfo -> fptr_src_image);
+    if(encode_int_to_lsb(size, image_buffer) == e_success)
+    {
+        fwrite(image_buffer, 32, 1, encInfo -> fptr_stego_image);
+        return e_success;
+    }
+    else
+    {
+        return e_failure;
+    }
+}
+
+Status encode_secret_file_extn(const char *file_extn, EncodeInfo *encInfo)
+{
+    if(encode_data_to_image(encInfo -> extn_secret_file, strlen(encInfo -> extn_secret_file), encInfo -> fptr_src_image, encInfo -> fptr_stego_image))
+    {
+        return e_success;
+    }
+    else
+    {
+        return e_failure;
+    }
+}
+
+Status encode_secret_file_size(int file_size, EncodeInfo *encInfo)
+{
+    char image_buffer[32];
+    fread(image_buffer, 32, 1, encInfo -> fptr_src_image);
+    if(encode_int_to_lsb(file_size, image_buffer))
+    {
+        fwrite(image_buffer, 32, 1, encInfo -> fptr_stego_image);
+        return e_success;
+    }
+    else
+    {
+        return e_failure;
+    }
+}
+Status encode_secret_file_data(EncodeInfo *encInfo)
+{
+    fread(encInfo -> secret_data, encInfo -> size_secret_file, 1, encInfo -> fptr_secret);
+    if(encode_data_to_image(encInfo -> secret_data, encInfo -> size_secret_file, encInfo -> fptr_src_image, encInfo -> fptr_stego_image) == e_success)
+    {
+        return e_success;
+    }
+}
 Status encode_data_to_image(char *data, int size, FILE *fptr_src_image, FILE *fptr_stego_image)
 {
     char image_buffer[8];
@@ -234,35 +343,40 @@ Status encode_data_to_image(char *data, int size, FILE *fptr_src_image, FILE *fp
     }
     return e_success;
 }
-
 Status encode_byte_to_lsb(char data, char *image_buffer)
 {
     for(int i = 0; i < 8; i++)
-    if((image_buffer[i] >> i) & 1)
     {
-        image_buffer[i] = image_buffer[i] | 1;
+        if((image_buffer[i] >> i) & 1)
+        {
+            image_buffer[i] = image_buffer[i] | 1;
+        }
+        else
+        {
+            image_buffer[i] = image_buffer[i] & ~1;
+        }
     }
-    else
+    
+}
+Status encode_int_to_lsb(int size, char *image_buffer)
+{
+    for(int i = 0; i < 32; i++)
     {
-        image_buffer[i] = image_buffer[i] & ~1;
+        if((image_buffer[i] >> i) & 1)
+        {
+            image_buffer[i] = image_buffer[i] | 1;
+        }
+        else
+        {
+            image_buffer[i] = image_buffer[i] & ~1;
+        }
     }
 }
-uint get_file_size(FILE *fptr)
+Status copy_remaining_img_data(FILE *fptr_src, FILE *fptr_dest)
 {
-
-}
-
-Status encode_secret_file_extn_size(int size, EncodeInfo *encInfo)
-{
-
-}
-
-Status encode_secret_file_extn(const char *file_extn, EncodeInfo *encInfo)
-{
-
-}
-
-Status encode_secret_file_size(long file_size, EncodeInfo *encInfo)
-{
-
+    char buffer;
+    while(fread(buffer, 1, 1, fptr_src))
+    {
+        fwrite(buffer, 1, 1, fptr_dest);
+    }
 }

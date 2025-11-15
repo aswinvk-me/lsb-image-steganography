@@ -28,6 +28,7 @@ typedef struct _EncodeInfo
     FILE *fptr_secret;
     char extn_secret_file[MAX_FILE_SUFFIX];
     char secret_data[MAX_SECRET_BUF_SIZE];
+    int secret_extn_size;
     long size_secret_file;
 
     /* Stego Image Info */
@@ -72,7 +73,7 @@ Status encode_secret_file_extn_size(int size, EncodeInfo *encInfo);
 Status encode_secret_file_extn(const char *file_extn, EncodeInfo *encInfo);
 
 /* Encode secret file size */
-Status encode_secret_file_size(long file_size, EncodeInfo *encInfo);
+Status encode_secret_file_size(int file_size, EncodeInfo *encInfo);
 
 /* Encode secret file data*/
 Status encode_secret_file_data(EncodeInfo *encInfo);
@@ -86,5 +87,5 @@ Status encode_byte_to_lsb(char data, char *image_buffer);
 /* Copy remaining image bytes from src to stego image after encoding */
 Status copy_remaining_img_data(FILE *fptr_src, FILE *fptr_dest);
 
-Status encode_int_to_lsb();
+Status encode_int_to_lsb(int size, char *image_buffer);
 #endif
