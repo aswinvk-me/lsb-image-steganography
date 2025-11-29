@@ -1,6 +1,7 @@
 #ifndef ENCODE_H
 #define ENCODE_H
 #include <stdlib.h>
+#include <string.h>
 #include "types.h" // Contains user defined types
 
 /* 
@@ -41,7 +42,7 @@ typedef struct _EncodeInfo
 /* Encoding function prototype */
 
 /* Check operation type */
-OperationType check_operation_type(char *argv[]);
+OperationType check_operation_type(int argc, char *argv[]);
 
 /* Read and validate Encode args from argv */
 Status read_and_validate_encode_args(int argc, char *argv[], EncodeInfo *encInfo);
@@ -62,10 +63,10 @@ uint get_image_size_for_bmp(FILE *fptr_image);
 uint get_file_size(FILE *fptr);
 
 /* Copy bmp image header */
-Status copy_bmp_header(FILE *fptr_src_image, FILE *fptr_dest_image);
+Status copy_bmp_header(FILE *ftr_src_image, FILE *fptr_dest_image);
 
 /* Store Magic String */
-Status encode_magic_string(const char *magic_string, EncodeInfo *encInfo);
+Status encode_magic_string(char *magic_string, EncodeInfo *encInfo);
 
 Status encode_secret_file_extn_size(int size, EncodeInfo *encInfo);
 
